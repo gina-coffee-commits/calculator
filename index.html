@@ -1,0 +1,1402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Driink Flow 2 - Pricing Calculator</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cabinet+Grotesk:wght@400;500;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #0B1120;
+            --accent: #00D9FF;
+            --accent-dark: #00A8CC;
+            --text: #1A202C;
+            --text-light: #64748B;
+            --border: #E2E8F0;
+            --bg: #0B1120;
+            --white: #FFFFFF;
+            --success: #10B981;
+            --glass: rgba(255, 255, 255, 0.05);
+        }
+
+        body {
+            font-family: 'Cabinet Grotesk', sans-serif;
+            background: var(--bg);
+            color: var(--white);
+            line-height: 1.6;
+            min-height: 100vh;
+            padding: 2rem 1rem;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: 
+                radial-gradient(circle at 20% 30%, rgba(0, 217, 255, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 80% 70%, rgba(0, 168, 204, 0.1) 0%, transparent 50%);
+            animation: float 20s ease-in-out infinite;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            33% { transform: translate(30px, -30px) rotate(5deg); }
+            66% { transform: translate(-20px, 20px) rotate(-5deg); }
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+            animation: fadeInDown 0.8s ease-out;
+        }
+
+        .logo {
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #00D9FF 0%, #FFFFFF 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -0.02em;
+            margin-bottom: 0.5rem;
+        }
+
+        .tagline {
+            color: var(--text-light);
+            font-size: 1.1rem;
+            font-weight: 400;
+        }
+
+        .calculator-wrapper {
+            display: grid;
+            grid-template-columns: 1fr 420px;
+            gap: 2rem;
+            animation: fadeInUp 0.8s ease-out 0.2s backwards;
+        }
+
+        .configuration {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            padding: 2.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 
+                0 8px 32px rgba(0, 0, 0, 0.3),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+        }
+
+        .section {
+            margin-bottom: 2.5rem;
+        }
+
+        .section:last-child {
+            margin-bottom: 0;
+        }
+
+        .section-title {
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--accent);
+            margin-bottom: 1.5rem;
+            font-family: 'Space Mono', monospace;
+        }
+
+        .model-cards {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+        }
+
+        .model-card {
+            position: relative;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 1.5rem 1rem;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            text-align: center;
+        }
+
+        .model-card::before {
+            content: '';
+            position: absolute;
+            inset: -2px;
+            border-radius: 16px;
+            padding: 2px;
+            background: linear-gradient(135deg, var(--accent), transparent);
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            opacity: 0;
+            transition: opacity 0.4s;
+        }
+
+        .model-card:hover {
+            transform: translateY(-4px);
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .model-card input[type="radio"] {
+            position: absolute;
+            opacity: 0;
+        }
+
+        .model-card input[type="radio"]:checked ~ .card-content .model-name {
+            color: var(--accent);
+        }
+
+        .model-card input[type="radio"]:checked ~ .card-check {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .model-card:has(input[type="radio"]:checked) {
+            background: rgba(0, 217, 255, 0.1);
+            border-color: var(--accent);
+        }
+
+        .model-card:has(input[type="radio"]:checked)::before {
+            opacity: 1;
+        }
+
+        .card-check {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 24px;
+            height: 24px;
+            background: var(--accent);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            opacity: 0;
+            transform: scale(0.5);
+            transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+
+        .model-icon {
+            font-size: 2rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .model-name {
+            font-weight: 700;
+            font-size: 1rem;
+            margin-bottom: 0.5rem;
+            transition: color 0.3s;
+        }
+
+        .model-desc {
+            font-size: 0.75rem;
+            color: var(--text-light);
+            margin-bottom: 1rem;
+            line-height: 1.4;
+        }
+
+        .model-price {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--accent);
+            font-family: 'Space Mono', monospace;
+        }
+
+        .slider-section {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 16px;
+            padding: 1.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .slider-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .slider-label {
+            font-weight: 600;
+            color: var(--white);
+        }
+
+        .slider-value {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--accent);
+            font-family: 'Space Mono', monospace;
+            min-width: 60px;
+            text-align: right;
+        }
+
+        .slider-container {
+            position: relative;
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            overflow: visible;
+        }
+
+        .slider-fill {
+            position: absolute;
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-dark), var(--accent));
+            border-radius: 10px;
+            transition: width 0.3s ease;
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.4);
+        }
+
+        input[type="range"] {
+            position: absolute;
+            width: 100%;
+            height: 6px;
+            top: 0;
+            left: 0;
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+            margin: 0;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            background: var(--accent);
+            border: 4px solid var(--bg);
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0, 217, 255, 0.5);
+            transition: all 0.2s ease;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+            box-shadow: 0 6px 20px rgba(0, 217, 255, 0.7);
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 24px;
+            height: 24px;
+            background: var(--accent);
+            border: 4px solid var(--bg);
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0, 217, 255, 0.5);
+            transition: all 0.2s ease;
+        }
+
+        input[type="range"]::-moz-range-thumb:hover {
+            transform: scale(1.2);
+            box-shadow: 0 6px 20px rgba(0, 217, 255, 0.7);
+        }
+
+        .toggle-grid {
+            display: grid;
+            gap: 0.75rem;
+        }
+
+        .toggle-item {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .toggle-item::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(90deg, transparent, rgba(0, 217, 255, 0.1), transparent);
+            transform: translateX(-100%);
+            transition: transform 0.6s;
+        }
+
+        .toggle-item:hover::before {
+            transform: translateX(100%);
+        }
+
+        .toggle-item:hover {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: rgba(0, 217, 255, 0.3);
+        }
+
+        .toggle-item.active {
+            background: rgba(0, 217, 255, 0.1);
+            border-color: var(--accent);
+        }
+
+        .toggle-checkbox {
+            width: 48px;
+            height: 26px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 13px;
+            position: relative;
+            transition: all 0.3s ease;
+            flex-shrink: 0;
+        }
+
+        .toggle-checkbox::after {
+            content: '';
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 20px;
+            height: 20px;
+            background: var(--white);
+            border-radius: 50%;
+            transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+
+        .toggle-item.active .toggle-checkbox {
+            background: var(--accent);
+        }
+
+        .toggle-item.active .toggle-checkbox::after {
+            left: 25px;
+        }
+
+        .toggle-info {
+            flex: 1;
+        }
+
+        .toggle-name {
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+            font-size: 0.95rem;
+        }
+
+        .toggle-desc {
+            font-size: 0.8rem;
+            color: var(--text-light);
+        }
+
+        .toggle-price {
+            font-weight: 700;
+            color: var(--accent);
+            font-family: 'Space Mono', monospace;
+            font-size: 0.95rem;
+        }
+
+        .location-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+        }
+
+        .location-option {
+            position: relative;
+            cursor: pointer;
+        }
+
+        .location-option input[type="radio"] {
+            position: absolute;
+            opacity: 0;
+        }
+
+        .location-content {
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 1.5rem 1rem;
+            text-align: center;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
+        }
+
+        .location-option:hover .location-content {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(0, 217, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .location-option input[type="radio"]:checked ~ .location-content {
+            background: rgba(0, 217, 255, 0.1);
+            border-color: var(--accent);
+            box-shadow: 0 0 0 1px var(--accent);
+        }
+
+        .location-icon {
+            font-size: 2rem;
+            filter: grayscale(1);
+            opacity: 0.6;
+            transition: all 0.3s ease;
+        }
+
+        .location-option input[type="radio"]:checked ~ .location-content .location-icon {
+            filter: grayscale(0);
+            opacity: 1;
+            transform: scale(1.1);
+        }
+
+        .location-name {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.7);
+            transition: color 0.3s ease;
+        }
+
+        .location-option input[type="radio"]:checked ~ .location-content .location-name {
+            color: var(--white);
+        }
+
+        @media (max-width: 768px) {
+            .location-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        .price-summary {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            padding: 2.5rem;
+            box-shadow: 
+                0 8px 32px rgba(0, 0, 0, 0.3),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            position: sticky;
+            top: 2rem;
+            height: fit-content;
+        }
+
+        .summary-title {
+            font-size: 1.5rem;
+            font-weight: 800;
+            margin-bottom: 2rem;
+            background: linear-gradient(135deg, #FFFFFF 0%, var(--accent) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .price-line {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            font-size: 0.95rem;
+        }
+
+        .price-line:last-of-type {
+            border-bottom: none;
+            margin-bottom: 1.5rem;
+        }
+
+        .price-label {
+            color: var(--text-light);
+        }
+
+        .price-value {
+            font-weight: 700;
+            font-family: 'Space Mono', monospace;
+            color: var(--white);
+        }
+
+        .total-section {
+            background: linear-gradient(135deg, rgba(0, 217, 255, 0.1), rgba(0, 168, 204, 0.1));
+            border: 1px solid rgba(0, 217, 255, 0.2);
+            border-radius: 16px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .total-section::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg, transparent, rgba(0, 217, 255, 0.1), transparent);
+            animation: shimmer 3s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .total-line {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 0.5rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        .total-label {
+            font-size: 0.875rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--accent);
+            font-family: 'Space Mono', monospace;
+        }
+
+        .total-amount {
+            font-size: 3rem;
+            font-weight: 800;
+            font-family: 'Space Mono', monospace;
+            background: linear-gradient(135deg, #FFFFFF 0%, var(--accent) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: priceChange 0.3s ease;
+        }
+
+        @keyframes priceChange {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .shipping-note {
+            background: rgba(0, 217, 255, 0.05);
+            border-left: 3px solid var(--accent);
+            padding: 1rem;
+            border-radius: 12px;
+            margin-bottom: 2rem;
+            font-size: 0.875rem;
+            line-height: 1.6;
+        }
+
+        .shipping-note strong {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--accent);
+            font-weight: 700;
+        }
+
+        .cta-button {
+            width: 100%;
+            padding: 1.25rem;
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dark) 100%);
+            color: var(--bg);
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            font-family: 'Cabinet Grotesk', sans-serif;
+            box-shadow: 0 4px 20px rgba(0, 217, 255, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cta-button::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transform: translateX(-100%);
+            transition: transform 0.6s;
+        }
+
+        .cta-button:hover::before {
+            transform: translateX(100%);
+        }
+
+        .cta-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(0, 217, 255, 0.5);
+        }
+
+        .cta-button:active {
+            transform: translateY(0);
+        }
+
+        .features-list {
+            margin-top: 2rem;
+            padding-top: 2rem;
+            border-top: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .features-title {
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 1rem;
+            color: var(--text-light);
+            font-family: 'Space Mono', monospace;
+        }
+
+        .feature-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 0.75rem;
+            font-size: 0.875rem;
+            color: var(--text-light);
+        }
+
+        .check-icon {
+            width: 20px;
+            height: 20px;
+            background: var(--success);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-size: 0.7rem;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(11, 17, 32, 0.95);
+            backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s ease;
+            padding: 2rem;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .modal-content {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            max-width: 600px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 3rem;
+            transform: scale(0.9) translateY(20px);
+            transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+
+        .modal-overlay.active .modal-content {
+            transform: scale(1) translateY(0);
+        }
+
+        .modal-header {
+            margin-bottom: 2rem;
+        }
+
+        .modal-close {
+            float: right;
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            color: var(--white);
+            cursor: pointer;
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .modal-close:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: rotate(90deg);
+        }
+
+        .modal-title {
+            font-size: 2rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #FFFFFF 0%, var(--accent) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+        }
+
+        .modal-subtitle {
+            color: var(--text-light);
+            font-size: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .selected-config {
+            background: rgba(0, 217, 255, 0.05);
+            border: 1px solid rgba(0, 217, 255, 0.2);
+            border-radius: 16px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .config-title {
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--accent);
+            margin-bottom: 1rem;
+            font-family: 'Space Mono', monospace;
+        }
+
+        .config-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.5rem 0;
+            font-size: 0.9rem;
+        }
+
+        .config-label {
+            color: var(--text-light);
+        }
+
+        .config-value {
+            font-weight: 600;
+            color: var(--white);
+        }
+
+        .config-total {
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            justify-content: space-between;
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+
+        .config-total .config-value {
+            color: var(--accent);
+            font-family: 'Space Mono', monospace;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: var(--white);
+        }
+
+        .form-input,
+        .form-select,
+        .form-textarea {
+            width: 100%;
+            padding: 0.875rem 1rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            color: var(--white);
+            font-family: 'Cabinet Grotesk', sans-serif;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+        }
+
+        .form-input:focus,
+        .form-select:focus,
+        .form-textarea:focus {
+            outline: none;
+            border-color: var(--accent);
+            background: rgba(255, 255, 255, 0.08);
+            box-shadow: 0 0 0 3px rgba(0, 217, 255, 0.1);
+        }
+
+        .form-input::placeholder,
+        .form-textarea::placeholder {
+            color: var(--text-light);
+        }
+
+        .form-textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .submit-button {
+            width: 100%;
+            padding: 1.25rem;
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dark) 100%);
+            color: var(--bg);
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            font-family: 'Cabinet Grotesk', sans-serif;
+            box-shadow: 0 4px 20px rgba(0, 217, 255, 0.3);
+            margin-top: 1rem;
+        }
+
+        .submit-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(0, 217, 255, 0.5);
+        }
+
+        .submit-button:active {
+            transform: translateY(0);
+        }
+
+        .form-note {
+            background: rgba(255, 255, 255, 0.03);
+            border-left: 3px solid var(--accent);
+            padding: 1rem;
+            border-radius: 8px;
+            margin-top: 1.5rem;
+            font-size: 0.85rem;
+            color: var(--text-light);
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @media (max-width: 968px) {
+            .calculator-wrapper {
+                grid-template-columns: 1fr;
+            }
+
+            .price-summary {
+                position: static;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">DRIINK FLOW 2</div>
+            <div class="tagline">Configure Your Swiss-Engineered Water Filtration System</div>
+        </div>
+
+        <div class="calculator-wrapper">
+            <div class="configuration">
+                <div class="section">
+                    <div class="section-title">01 / Choose Your Model</div>
+                    <div class="model-cards">
+                        <label class="model-card">
+                            <input type="radio" name="model" value="3500" data-name="Standard" checked>
+                            <div class="card-check">✓</div>
+                            <div class="card-content">
+                                <div class="model-icon">💧</div>
+                                <div class="model-name">Standard</div>
+                                <div class="model-desc">500L/day capacity</div>
+                                <div class="model-price">3.5K</div>
+                            </div>
+                        </label>
+                        <label class="model-card">
+                            <input type="radio" name="model" value="4800" data-name="Pro">
+                            <div class="card-check">✓</div>
+                            <div class="card-content">
+                                <div class="model-icon">⚡</div>
+                                <div class="model-name">Pro</div>
+                                <div class="model-desc">1000L/day + monitoring</div>
+                                <div class="model-price">4.8K</div>
+                            </div>
+                        </label>
+                        <label class="model-card">
+                            <input type="radio" name="model" value="7200" data-name="Industrial">
+                            <div class="card-check">✓</div>
+                            <div class="card-content">
+                                <div class="model-icon">🏭</div>
+                                <div class="model-name">Industrial</div>
+                                <div class="model-desc">2500L/day commercial</div>
+                                <div class="model-price">7.2K</div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <div class="section-title">02 / Select Quantity</div>
+                    <div class="slider-section">
+                        <div class="slider-header">
+                            <div class="slider-label">Number of Units</div>
+                            <div class="slider-value" id="quantityValue">1</div>
+                        </div>
+                        <div class="slider-container">
+                            <div class="slider-fill" id="sliderFill"></div>
+                            <input type="range" id="quantitySlider" min="1" max="10" value="1" oninput="updateQuantity(this.value)">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <div class="section-title">03 / Installation Location</div>
+                    <div class="location-grid">
+                        <label class="location-option">
+                            <input type="radio" name="location" value="villa" checked>
+                            <div class="location-content">
+                                <div class="location-icon">🏠</div>
+                                <div class="location-name">Villa/House</div>
+                            </div>
+                        </label>
+                        <label class="location-option">
+                            <input type="radio" name="location" value="resort">
+                            <div class="location-content">
+                                <div class="location-icon">🏖️</div>
+                                <div class="location-name">Resort</div>
+                            </div>
+                        </label>
+                        <label class="location-option">
+                            <input type="radio" name="location" value="office">
+                            <div class="location-content">
+                                <div class="location-icon">🏢</div>
+                                <div class="location-name">Office</div>
+                            </div>
+                        </label>
+                        <label class="location-option">
+                            <input type="radio" name="location" value="school">
+                            <div class="location-content">
+                                <div class="location-icon">🎓</div>
+                                <div class="location-name">School</div>
+                            </div>
+                        </label>
+                        <label class="location-option">
+                            <input type="radio" name="location" value="restaurant">
+                            <div class="location-content">
+                                <div class="location-icon">🍽️</div>
+                                <div class="location-name">Restaurant</div>
+                            </div>
+                        </label>
+                        <label class="location-option">
+                            <input type="radio" name="location" value="other">
+                            <div class="location-content">
+                                <div class="location-icon">📍</div>
+                                <div class="location-name">Other</div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <div class="section-title">04 / Add-Ons & Accessories</div>
+                    <div class="toggle-grid">
+                        <div class="toggle-item" onclick="toggleAddon(this, 'installation', 450)">
+                            <div class="toggle-checkbox"></div>
+                            <div class="toggle-info">
+                                <div class="toggle-name">Professional Installation</div>
+                                <div class="toggle-desc">Certified technician setup & testing</div>
+                            </div>
+                            <div class="toggle-price">CHF 450</div>
+                        </div>
+
+                        <div class="toggle-item" onclick="toggleAddon(this, 'monitoring', 120)">
+                            <div class="toggle-checkbox"></div>
+                            <div class="toggle-info">
+                                <div class="toggle-name">IoT Monitoring System</div>
+                                <div class="toggle-desc">Real-time water quality tracking</div>
+                            </div>
+                            <div class="toggle-price">CHF 120</div>
+                        </div>
+
+                        <div class="toggle-item" onclick="toggleAddon(this, 'filters', 280)">
+                            <div class="toggle-checkbox"></div>
+                            <div class="toggle-info">
+                                <div class="toggle-name">Annual Filter Set</div>
+                                <div class="toggle-desc">Complete replacement filter package</div>
+                            </div>
+                            <div class="toggle-price">CHF 280</div>
+                        </div>
+
+                        <div class="toggle-item" onclick="toggleAddon(this, 'warranty', 390)">
+                            <div class="toggle-checkbox"></div>
+                            <div class="toggle-info">
+                                <div class="toggle-name">Extended 5-Year Warranty</div>
+                                <div class="toggle-desc">Premium coverage & priority support</div>
+                            </div>
+                            <div class="toggle-price">CHF 390</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="price-summary">
+                <div class="summary-title">Price Summary</div>
+                
+                <div class="price-line" id="modelLine">
+                    <span class="price-label">Flow 2 Standard × 1</span>
+                    <span class="price-value">CHF 3,500</span>
+                </div>
+                
+                <div id="addOnLines"></div>
+
+                <div class="total-section">
+                    <div class="total-line">
+                        <span class="total-label">Equipment Total</span>
+                    </div>
+                    <div class="total-line">
+                        <span class="total-amount" id="totalAmount">CHF 3,500</span>
+                    </div>
+                </div>
+
+                <div class="shipping-note">
+                    <strong>📦 Shipping & Logistics</strong>
+                    Shipping costs calculated separately based on your location and order size. Typically adds 15-25% for international delivery, customs, and installation coordination.
+                </div>
+
+                <button class="cta-button" onclick="goToQuote()">Get Exact Quote with Shipping →</button>
+
+                <div class="features-list">
+                    <div class="features-title">All Systems Include</div>
+                    <div class="feature-item">
+                        <div class="check-icon">✓</div>
+                        Swiss-certified components
+                    </div>
+                    <div class="feature-item">
+                        <div class="check-icon">✓</div>
+                        2-year manufacturer warranty
+                    </div>
+                    <div class="feature-item">
+                        <div class="check-icon">✓</div>
+                        Technical documentation
+                    </div>
+                    <div class="feature-item">
+                        <div class="check-icon">✓</div>
+                        Remote support access
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quote Form Modal -->
+    <div class="modal-overlay" id="quoteModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button class="modal-close" onclick="closeModal()">×</button>
+                <h2 class="modal-title">Get Your Exact Quote</h2>
+                <p class="modal-subtitle">We'll calculate shipping and provide a detailed quote within 48 hours</p>
+            </div>
+
+            <div class="selected-config">
+                <div class="config-title">Your Configuration</div>
+                <div id="configSummary"></div>
+                <div class="config-total">
+                    <span class="config-label">Equipment Total</span>
+                    <span class="config-value" id="modalTotal">CHF 0</span>
+                </div>
+            </div>
+
+            <form id="quoteForm" onsubmit="submitQuote(event)">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">First Name *</label>
+                        <input type="text" class="form-input" placeholder="John" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Last Name *</label>
+                        <input type="text" class="form-input" placeholder="Doe" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Email Address *</label>
+                    <input type="email" class="form-input" placeholder="john@company.com" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Company Name *</label>
+                    <input type="text" class="form-input" placeholder="Your Company" required>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Phone Number</label>
+                        <input type="tel" class="form-input" placeholder="+41 XX XXX XX XX">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Country *</label>
+                        <select class="form-select" required>
+                            <option value="">Select country</option>
+                            <option value="CH">Switzerland</option>
+                            <option value="DE">Germany</option>
+                            <option value="AT">Austria</option>
+                            <option value="FR">France</option>
+                            <option value="IT">Italy</option>
+                            <option value="US">United States</option>
+                            <option value="GB">United Kingdom</option>
+                            <option value="OTHER">Other</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Delivery Address *</label>
+                    <input type="text" class="form-input" placeholder="Street address" required>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">City *</label>
+                        <input type="text" class="form-input" placeholder="City" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Postal Code *</label>
+                        <input type="text" class="form-input" placeholder="1234" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Installation Timeline</label>
+                    <select class="form-select">
+                        <option value="">When do you need this?</option>
+                        <option value="urgent">Within 2 weeks</option>
+                        <option value="month">Within 1 month</option>
+                        <option value="quarter">Within 3 months</option>
+                        <option value="flexible">Flexible timeline</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Additional Requirements</label>
+                    <textarea class="form-textarea" placeholder="Tell us about your specific needs, site conditions, or any questions you have..."></textarea>
+                </div>
+
+                <div class="form-note">
+                    📧 Our team will review your configuration and delivery location, then send you a detailed quote including shipping costs, customs information, and installation options within 48 hours.
+                </div>
+
+                <button type="submit" class="submit-button">Submit Quote Request →</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let quantity = 1;
+        let addOns = {};
+
+        function updateQuantity(value) {
+            quantity = parseInt(value);
+            document.getElementById('quantityValue').textContent = quantity;
+            
+            // Update slider fill
+            const percentage = ((quantity - 1) / 9) * 100;
+            document.getElementById('sliderFill').style.width = percentage + '%';
+            
+            updatePrice();
+        }
+
+        function toggleAddon(element, id, price) {
+            element.classList.toggle('active');
+            
+            if (element.classList.contains('active')) {
+                addOns[id] = { price: price, name: element.querySelector('.toggle-name').textContent };
+            } else {
+                delete addOns[id];
+            }
+            
+            updatePrice();
+        }
+
+        function updatePrice() {
+            // Get selected model
+            const selectedModel = document.querySelector('input[name="model"]:checked');
+            const modelPrice = parseInt(selectedModel.value);
+            const modelName = selectedModel.getAttribute('data-name');
+
+            // Calculate base price
+            let basePrice = modelPrice * quantity;
+
+            // Update model line
+            document.getElementById('modelLine').innerHTML = `
+                <span class="price-label">Flow 2 ${modelName} × ${quantity}</span>
+                <span class="price-value">CHF ${basePrice.toLocaleString()}</span>
+            `;
+
+            // Calculate add-ons
+            let addOnsTotal = 0;
+            let addOnLines = '';
+
+            for (let id in addOns) {
+                const price = addOns[id].price * quantity;
+                addOnsTotal += price;
+                addOnLines += `
+                    <div class="price-line">
+                        <span class="price-label">${addOns[id].name}${quantity > 1 ? ' × ' + quantity : ''}</span>
+                        <span class="price-value">CHF ${price.toLocaleString()}</span>
+                    </div>
+                `;
+            }
+
+            document.getElementById('addOnLines').innerHTML = addOnLines;
+
+            // Calculate total
+            const total = basePrice + addOnsTotal;
+            const totalElement = document.getElementById('totalAmount');
+            totalElement.textContent = `CHF ${total.toLocaleString()}`;
+            
+            // Trigger animation
+            totalElement.style.animation = 'none';
+            setTimeout(() => {
+                totalElement.style.animation = 'priceChange 0.3s ease';
+            }, 10);
+        }
+
+        function goToQuote() {
+            // Get selected model
+            const selectedModel = document.querySelector('input[name="model"]:checked');
+            const modelPrice = parseInt(selectedModel.value);
+            const modelName = selectedModel.getAttribute('data-name');
+            
+            // Get selected location
+            const selectedLocation = document.querySelector('input[name="location"]:checked');
+            const locationValue = selectedLocation.value;
+            const locationName = selectedLocation.nextElementSibling.querySelector('.location-name').textContent;
+            
+            // Build configuration summary
+            let configHTML = `
+                <div class="config-item">
+                    <span class="config-label">Model</span>
+                    <span class="config-value">Flow 2 ${modelName}</span>
+                </div>
+                <div class="config-item">
+                    <span class="config-label">Quantity</span>
+                    <span class="config-value">${quantity} unit${quantity > 1 ? 's' : ''}</span>
+                </div>
+                <div class="config-item">
+                    <span class="config-label">Installation Location</span>
+                    <span class="config-value">${locationName}</span>
+                </div>
+            `;
+            
+            // Add selected add-ons
+            for (let id in addOns) {
+                configHTML += `
+                    <div class="config-item">
+                        <span class="config-label">${addOns[id].name}</span>
+                        <span class="config-value">✓ Included</span>
+                    </div>
+                `;
+            }
+            
+            document.getElementById('configSummary').innerHTML = configHTML;
+            
+            // Calculate and show total
+            let basePrice = modelPrice * quantity;
+            let addOnsTotal = 0;
+            for (let id in addOns) {
+                addOnsTotal += addOns[id].price * quantity;
+            }
+            const total = basePrice + addOnsTotal;
+            document.getElementById('modalTotal').textContent = `CHF ${total.toLocaleString()}`;
+            
+            // Open modal
+            document.getElementById('quoteModal').classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal() {
+            document.getElementById('quoteModal').classList.remove('active');
+            document.body.style.overflow = 'auto';
+        }
+
+        function submitQuote(event) {
+            event.preventDefault();
+            
+            // In production, this would send the form data to your server
+            alert('🎉 Quote request submitted! Check your email within 48 hours for your detailed quote with shipping costs.');
+            closeModal();
+            
+            // Reset form
+            document.getElementById('quoteForm').reset();
+        }
+
+        // Close modal when clicking outside
+        document.getElementById('quoteModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeModal();
+            }
+        });
+
+        // Close modal with Escape key
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeModal();
+            }
+        });
+
+        // Add listeners to radio buttons
+        document.querySelectorAll('input[name="model"]').forEach(radio => {
+            radio.addEventListener('change', updatePrice);
+        });
+
+        // Initialize
+        updatePrice();
+        updateQuantity(1);
+    </script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+{
+  "name": "driink-flow-2-calculator",
+  "version": "1.0.0",
+  "description": "Driink Flow 2 Swiss-Engineered Water Filtration System Pricing Calculator",
+  "main": "index.html",
+  "scripts": {
+    "start": "python3 -m http.server 8000",
+    "dev": "python3 -m http.server 8000"
+  },
+  "keywords": [
+    "water",
+    "filtration",
+    "calculator",
+    "pricing"
+  ],
+  "author": "Driink",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/gina-coffee-commits/calculator.git"
+  }
+}
